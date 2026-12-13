@@ -1,6 +1,6 @@
 ---
 name: pegboard
-description: Install, remove, and sync MCPs, skills, and AGENTS.md in Claude Code, Codex, opencode, Hermes, Pi, OMP, OpenClaw, Cursor, Gemini CLI, and GitHub Copilot CLI with the `pegboard` CLI. Use it whenever the user asks to add, remove, list, or sync an MCP server or a skill across one or more agents ("add the Linear MCP", "install this skill on all my agents", "what MCPs do I have?"), or when the project has a pegboard.yaml.
+description: Install, remove, and sync MCPs, skills, and AGENTS.md in Claude Code, Codex, opencode, Hermes, Pi, OMP, OpenClaw, Cursor, Gemini CLI, GitHub Copilot CLI, T3 Code, and Orca with the `pegboard` CLI. Use it whenever the user asks to add, remove, list, or sync an MCP server or a skill across one or more agents ("add the Linear MCP", "install this skill on all my agents", "what MCPs do I have?"), or when the project has a pegboard.yaml.
 ---
 
 # pegboard
@@ -14,7 +14,8 @@ instead of editing those files yourself.
 1. **Never edit by hand** `.mcp.json`, `~/.claude.json`, `.codex/config.toml`,
    `opencode.json`, `~/.hermes/config.yaml`, `~/.pi/agent/mcp.json`,
    `.omp/mcp.json`, `~/.openclaw/openclaw.json`, `~/.cursor/mcp.json`,
-   `~/.gemini/settings.json`, `~/.copilot/mcp-config.json`, or the skills
+   `~/.gemini/settings.json`, `~/.copilot/mcp-config.json`, `.github/mcp.json`,
+   `~/.t3/userdata/settings.json`, Orca's `bot-tools.json`, or the skills
    directories. Use `pegboard`.
 2. **Plan first, then apply.** Run the command with `--dry-run --json` (or
    `pegboard plan --json` for a stack), summarize for the user what will change,
@@ -58,10 +59,11 @@ Is there a `pegboard.yaml` in the project (or in `~/.config/pegboard/`)?
 
 Without `--agent`, everything goes to all detected agents; repeat `--agent`
 to limit it (`claude-code`, `codex`, `opencode`, `hermes`, `hermes:<profile>`,
-`pi`, `omp`, `omp:<profile>`, `openclaw`, `cursor`, `gemini`, `copilot`).
+`pi`, `omp`, `omp:<profile>`, `openclaw`, `cursor`, `gemini`, `copilot`,
+`t3-code`, `orca`).
 `--scope global` is for the user; `--scope project` is for the current
-directory. OpenClaw is global-only; Copilot CLI has MCPs only in the global
-scope.
+directory. OpenClaw and T3 Code are global-only; Orca has MCPs only in the
+global scope.
 
 ## Copy one agent's setup to others
 

@@ -12,7 +12,7 @@ import (
 type Provider struct{}
 
 func (Provider) ID() string   { return "hermes" }
-func (Provider) Version() int { return 1 }
+func (Provider) Version() int { return 2 }
 
 // Detect: installed if `hermes` is on PATH or $HERMES_HOME (~/.hermes)
 // exists. Each directory under profiles/ is a hermes:<profile> sub-target

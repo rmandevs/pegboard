@@ -35,9 +35,17 @@ func (Provider) EncodeMCP(m mcp.MCP, enc *agent.Encoder) (*native.Obj, error) {
 	return o, enc.Err()
 }
 
-var varRe = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+var varRe = regexp.MustCompile(`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`)
 
-func toRef(s string) string { return varRe.ReplaceAllString(s, "$${env:$1}") }
+func toRef(s string) string {
+	return varRe.ReplaceAllStringFunc(s, func(match string) string {
+		m := varRe.FindStringSubmatch(match)
+		if m[1] != "" {
+			return "${env:" + m[1] + "}"
+		}
+		return "${env:" + m[2] + "}"
+	})
+}
 
 func toRefs(l []string) []string {
 	for i := range l {

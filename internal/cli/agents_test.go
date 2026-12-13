@@ -51,7 +51,7 @@ func TestAgentsText(t *testing.T) {
 	for _, want := range []string{
 		"claude-code · global  (v2.1.3, provider v1)",
 		"mcps:       ~/.claude.json  (does not exist)",
-		"hermes:work · global  (unknown version, provider v1)",
+		"hermes:work · global  (unknown version, provider v2)",
 		"claude-code · project",
 		"mcps:       .mcp.json\n",
 	} {
@@ -76,7 +76,7 @@ func TestAgentsJSONFilters(t *testing.T) {
 	if len(got.Targets) != 2 || got.Targets[0].ID() != "hermes" || got.Targets[1].ID() != "hermes:work" {
 		t.Errorf("%+v", got.Targets)
 	}
-	if !strings.Contains(out, `"provider_version": 1`) || !strings.Contains(out, `"scope": "global"`) {
+	if !strings.Contains(out, `"provider_version": 2`) || !strings.Contains(out, `"scope": "global"`) {
 		t.Errorf("JSON format:\n%s", out)
 	}
 }

@@ -57,3 +57,23 @@ func TestDetectHermesHome(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestDecodeRefs(t *testing.T) {
+	got, err := (Provider{}).DecodeMCP(map[string]any{
+		"command": "npx",
+		"args":    []any{"-y", "srv", "${workspaceFolder}"},
+		"env": map[string]any{
+			"A": "${TOKEN_A}",
+			"B": "${env:TOKEN_B}",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Args[2] != "${workspaceFolder}" {
+		t.Errorf("context var should stay untouched: %+v", got.Args)
+	}
+	if got.Env["A"] != "${env:TOKEN_A}" || got.Env["B"] != "${env:TOKEN_B}" {
+		t.Fatalf("env: %+v", got.Env)
+	}
+}

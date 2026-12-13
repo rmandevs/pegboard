@@ -93,7 +93,6 @@ func TestDeclarativeCycle(t *testing.T) {
 		"claude-code · global\n  + mcp github  (~/.claude.json)\n  + mcp notion  (~/.claude.json)",
 		"codex · global\n  + mcp github  (~/.codex/config.toml)",
 		"hermes:work · global",
-		"⚠ secret in plain text at /env/GITHUB_TOKEN",
 		"Plan: 7 create, 0 update, 0 remove, 0 conflicts.")
 	if strings.Contains(out, "codex · global\n  + mcp notion") {
 		t.Error("notion should not go to codex")
@@ -121,15 +120,15 @@ func TestDeclarativeCycle(t *testing.T) {
 	mustContain(t, "config.toml", codex, "# Codex config", "[mcp_servers.mine]",
 		"[mcp_servers.github]\ncommand = \"npx\"\nargs = [\"-y\", \"@modelcontextprotocol/server-github\"]\nenv_vars = [\"GITHUB_TOKEN\"]\n")
 	mustContain(t, "opencode.json", read(t, m, "home/.config/opencode/opencode.json"),
-		`"$schema": "https://opencode.ai/config.json"`, `"type": "local"`, `"GITHUB_TOKEN": "{env:GITHUB_TOKEN}"`)
-	mustContain(t, "hermes", read(t, m, "home/.hermes/config.yaml"), "# hermes", "GITHUB_TOKEN: ghp_supersecret")
+		`"$schema": "https://opencode.ai/config.json"`, `"servers":`, `"type": "local"`, `"GITHUB_TOKEN": "{env:GITHUB_TOKEN}"`)
+	mustContain(t, "hermes", read(t, m, "home/.hermes/config.yaml"), "# hermes", "GITHUB_TOKEN: ${GITHUB_TOKEN}")
 	mustContain(t, "hermes:work", read(t, m, "home/.hermes/profiles/work/config.yaml"), "notion:", "url: https://mcp.notion.com/mcp")
 
 	st := read(t, m, "home/.local/state/pegboard/state.json")
 	if strings.Contains(st, "ghp_supersecret") {
 		t.Fatal("state must not contain secrets")
 	}
-	mustContain(t, "state", st, `"origin": "declared"`, `"/env/GITHUB_TOKEN"`)
+	mustContain(t, "state", st, `"origin": "declared"`)
 	if b := read(t, m, "home/.local/state/pegboard/backups/20261019T120000Z/"+
 		strings.TrimLeft(strings.NewReplacer(string(filepath.Separator), "%", ":", "%").Replace(m.Path("home/.claude.json")), "%")); b != foreignClaude {
 		t.Errorf("the backup should be the original:\n%s", b)
@@ -139,12 +138,6 @@ func TestDeclarativeCycle(t *testing.T) {
 	out = mustRun(t, m, 0, "plan", "--exit-code")
 	mustContain(t, "second plan", out, "No changes")
 	mustRun(t, m, 0, "drift", "--exit-code")
-
-	// Rotating the secret rewrites only where it is in plain text.
-	m.Vars["GITHUB_TOKEN"] = "ghp_new"
-	out = mustRun(t, m, 2, "plan", "--exit-code")
-	mustContain(t, "rotation", out, "hermes · global\n  ~ mcp github", "hermes:work · global\n  ~ mcp github", "Plan: 0 create, 2 update")
-	m.Vars["GITHUB_TOKEN"] = "ghp_supersecret"
 
 	// Changing the YAML updates and removes.
 	m.File("home/.config/pegboard/pegboard.yaml", `version: 1
@@ -216,12 +209,14 @@ func TestCodexInlineIsConflict(t *testing.T) {
 
 func TestMissingSecret(t *testing.T) {
 	m := fleet(t)
+	m.Bins["orca"] = "1.4.284"
+	m.Vars["ORCA_USER_DATA_PATH"] = m.Mkdir("orca-ud")
 	delete(m.Vars, "GITHUB_TOKEN")
 	m.File("home/.config/pegboard/pegboard.yaml", globalStack)
-	// Claude Code, Codex, and opencode keep it as a reference: no value
+	// Claude Code, Codex, opencode, and Hermes keep it as a reference: no value
 	// needed.
-	mustRun(t, m, 0, "plan", "--agent", "claude-code", "--agent", "codex", "--agent", "opencode")
-	out := mustRun(t, m, 1, "plan", "--agent", "hermes")
+	mustRun(t, m, 0, "plan", "--agent", "claude-code", "--agent", "codex", "--agent", "opencode", "--agent", "hermes")
+	out := mustRun(t, m, 1, "plan", "--agent", "orca")
 	mustContain(t, "missing", out, "variable GITHUB_TOKEN is not defined")
 }
 
@@ -236,8 +231,10 @@ func TestPolicyAndPhases(t *testing.T) {
 
 func TestPlanJSON(t *testing.T) {
 	m := fleet(t)
+	m.Bins["orca"] = "1.4.284"
+	m.Vars["ORCA_USER_DATA_PATH"] = m.Mkdir("orca-ud")
 	m.File("home/.config/pegboard/pegboard.yaml", globalStack)
-	out := mustRun(t, m, 0, "plan", "--json", "--agent", "hermes")
+	out := mustRun(t, m, 0, "plan", "--json", "--agent", "orca")
 	var p struct {
 		Changes []struct {
 			Target, Name, Action, File string
@@ -249,17 +246,69 @@ func TestPlanJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &p); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if p.Summary["create"] != 3 || p.Blocked || len(p.Changes) != 3 {
+	if p.Summary["create"] != 1 || p.Blocked || len(p.Changes) != 1 {
 		t.Fatalf("%+v", p)
 	}
-	if p.Changes[0].Target != "hermes" || p.Changes[0].Action != "create" || len(p.Changes[0].Warnings) != 1 {
+	if p.Changes[0].Target != "orca" || p.Changes[0].Action != "create" || len(p.Changes[0].Warnings) != 1 {
 		t.Errorf("%+v", p.Changes[0])
 	}
 	if _, _, code := run(m, "apply", "--json"); code != 1 {
 		t.Error("apply --json without -y should fail")
 	}
-	out = mustRun(t, m, 0, "apply", "--json", "-y", "--agent", "hermes")
+	out = mustRun(t, m, 0, "apply", "--json", "-y", "--agent", "orca")
 	mustContain(t, "apply json", out, `"applied": true`, `"written": [`)
+}
+
+func TestT3CodeAndOrcaCycle(t *testing.T) {
+	m := agenttest.New(t)
+	m.Bins["t3"] = "0.14.0"
+	m.Bins["orca"] = "1.4.284"
+	m.Vars["ORCA_USER_DATA_PATH"] = m.Mkdir("orca-ud")
+	m.Vars["GITHUB_TOKEN"] = "ghp_supersecret"
+	m.File("home/.config/pegboard/pegboard.yaml", `version: 1
+mcps:
+  github:
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-github"]
+    env:
+      GITHUB_TOKEN: "${env:GITHUB_TOKEN}"
+  notion:
+    url: https://mcp.notion.com/mcp
+`)
+
+	out := mustRun(t, m, 2, "plan", "--exit-code")
+	mustContain(t, "plan", out,
+		"t3-code · global",
+		"~/.t3/userdata/settings.json",
+		"orca · global",
+		"⚠ secret in plain text at /env/GITHUB_TOKEN",
+		"Plan: 4 create, 0 update, 0 remove, 0 conflicts.")
+
+	mustRun(t, m, 0, "apply", "-y")
+
+	t3cfg := read(t, m, "home/.t3/userdata/settings.json")
+	mustContain(t, "t3 settings", t3cfg, `"mcpServers":`, `"GITHUB_TOKEN": "${GITHUB_TOKEN}"`, `"url": "https://mcp.notion.com/mcp"`)
+
+	orcacfg := read(t, m, "orca-ud/mcp-servers/.orca/bot-tools.json")
+	mustContain(t, "orca bot-tools", orcacfg, `"servers": [`, `"name": "github"`, `"GITHUB_TOKEN": "ghp_supersecret"`, `"name": "notion"`, `"transport": "http"`)
+
+	st := read(t, m, "home/.local/state/pegboard/state.json")
+	if strings.Contains(st, "ghp_supersecret") {
+		t.Fatal("state must not contain secrets")
+	}
+	mustContain(t, "state", st, `"/env/GITHUB_TOKEN"`)
+
+	// Idempotent and no drift.
+	mustRun(t, m, 0, "plan", "--exit-code")
+	mustRun(t, m, 0, "drift", "--exit-code")
+
+	// Rotating the secret updates only Orca (plain text), not T3 Code (${GITHUB_TOKEN}).
+	m.Vars["GITHUB_TOKEN"] = "ghp_rotated"
+	out = mustRun(t, m, 2, "plan", "--exit-code")
+	mustContain(t, "rotation", out, "orca · global\n  ~ mcp github", "Plan: 0 create, 1 update")
+	if strings.Contains(out, "t3-code · global") {
+		t.Errorf("t3-code should not need update on rotation:\n%s", out)
+	}
 }
 
 func TestNoStack(t *testing.T) {

@@ -112,14 +112,16 @@ Continue with the [quick start](https://usepegboard.dev/docs/quick-start/) or th
 |---|---|---|---|
 | Claude Code | yes | yes | `CLAUDE.md` bridge |
 | Codex | yes | yes | `AGENTS.md` |
-| opencode | yes | yes | `AGENTS.md` |
+| opencode | yes (`mcp.servers`) | yes | `AGENTS.md` |
 | Hermes | yes | yes | `SOUL.md` (display only) |
 | Pi | yes | yes | `AGENTS.md` |
 | OMP (oh-my-pi) | yes | yes | `.omp/AGENTS.md` (`replicate --context`) |
 | OpenClaw | yes (`mcp.servers`) | yes | workspace `AGENTS.md` (`replicate --context`) |
 | Cursor | yes | yes | project `AGENTS.md` |
 | Gemini CLI | yes | yes | `GEMINI.md` (`replicate --context`) |
-| GitHub Copilot CLI | yes (global) | yes | project `AGENTS.md` |
+| GitHub Copilot CLI | yes | yes | project `AGENTS.md` |
+| T3 Code | yes (global) | — | — |
+| Orca | yes (global) | yes | project `AGENTS.md` |
 
 ## What it does
 

@@ -37,3 +37,12 @@ func TestDetectCursorAgent(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestDetectCursorConfigDir(t *testing.T) {
+	m := agenttest.New(t)
+	m.Vars["CURSOR_CONFIG_DIR"] = m.Mkdir("cur")
+	got := (Provider{}).Detect(m.Env(), agent.Global)
+	if len(got) != 1 || got[0].Paths.MCPs != m.Path("cur/mcp.json") || got[0].Paths.Skills != m.Path("cur/skills") {
+		t.Fatalf("%+v", got)
+	}
+}

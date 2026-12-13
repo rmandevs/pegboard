@@ -38,3 +38,20 @@ func TestDetectHome(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestDecodeDollarVar(t *testing.T) {
+	got, err := (Provider{}).DecodeMCP(map[string]any{
+		"command": "npx",
+		"env": map[string]any{
+			"A": "$MY_TOKEN",
+			"B": "${OTHER_TOKEN}",
+			"C": "${env:ALREADY}",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Env["A"] != "${env:MY_TOKEN}" || got.Env["B"] != "${env:OTHER_TOKEN}" || got.Env["C"] != "${env:ALREADY}" {
+		t.Fatalf("env: %+v", got.Env)
+	}
+}

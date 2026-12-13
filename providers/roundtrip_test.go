@@ -58,15 +58,18 @@ func TestRoundTrip(t *testing.T) {
 		"claude-code": {"stdio": true, "http": true},
 		"opencode":    {"stdio": true, "http": true},
 		// Codex forwards GITHUB_TOKEN (same key) and env headers.
-		"codex":  {"stdio": true, "http": true},
-		"hermes": {},
-		// These agents expand ${VAR} natively.
+		"codex": {"stdio": true, "http": true},
+		// These agents expand ${VAR} natively (Cursor uses ${env:VAR}).
+		"hermes":   {"stdio": true, "http": true},
 		"pi":       {"stdio": true, "http": true},
 		"omp":      {"stdio": true, "http": true},
 		"openclaw": {"stdio": true, "http": true},
 		"cursor":   {"stdio": true, "http": true},
 		"gemini":   {"stdio": true, "http": true},
 		"copilot":  {"stdio": true, "http": true},
+		"t3-code":  {"stdio": true, "http": true},
+		// Orca's bot-tools.json does not interpolate environment variables.
+		"orca": {},
 	}
 	for _, p := range All() {
 		mp := p.(agent.MCPProvider)

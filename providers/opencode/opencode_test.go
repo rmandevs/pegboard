@@ -38,13 +38,28 @@ func TestDetectXDG(t *testing.T) {
 
 func TestDetectProject(t *testing.T) {
 	m := agenttest.New(t)
-	m.Bins["opencode"] = "1.0.0"
+	m.Bins["opencode"] = "2.4.0"
 	m.File("proj/opencode.jsonc", "{}")
 	got := (Provider{}).Detect(m.Env(), agent.Project)
-	if len(got) != 1 || got[0].Paths.MCPs != m.Path("proj/opencode.json") || got[0].Paths.Skills != m.Path("proj/.agents/skills") {
+	if len(got) != 1 || got[0].Paths.MCPs != m.Path("proj/opencode.jsonc") || got[0].Paths.Skills != m.Path("proj/.agents/skills") {
 		t.Fatalf("%+v", got)
 	}
 	if len(got[0].Evidence) != 1 || got[0].Evidence[0] != "opencode.jsonc" {
 		t.Errorf("evidence: %v", got[0].Evidence)
+	}
+}
+
+func TestDetectOpenCodeEnvVars(t *testing.T) {
+	m := agenttest.New(t)
+	m.Vars["OPENCODE_CONFIG_DIR"] = m.Mkdir("oc-dir")
+	m.File("oc-dir/opencode.jsonc", "{}")
+	got := (Provider{}).Detect(m.Env(), agent.Global)
+	if len(got) != 1 || got[0].Paths.MCPs != m.Path("oc-dir/opencode.jsonc") || got[0].Paths.Skills != m.Path("oc-dir/skills") {
+		t.Fatalf("OPENCODE_CONFIG_DIR: %+v", got)
+	}
+	m.Vars["OPENCODE_CONFIG"] = m.File("custom/my-opencode.json", "{}")
+	got = (Provider{}).Detect(m.Env(), agent.Global)
+	if len(got) != 1 || got[0].Paths.MCPs != m.Path("custom/my-opencode.json") {
+		t.Fatalf("OPENCODE_CONFIG: %+v", got)
 	}
 }

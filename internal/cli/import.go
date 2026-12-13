@@ -314,7 +314,12 @@ func importScope(c *scopeCtx, out interface{ Write([]byte) (int, error) }, env a
 // nil if all of them do: adopting it must not spread it to other agents.
 func (c *scopeCtx) agentsWithSkill(source string) []string {
 	var out []string
+	withSkills := 0
 	for _, t := range c.targets {
+		if t.Paths.Skills == "" {
+			continue
+		}
+		withSkills++
 		for _, n := range c.state.SkillNames(t.Paths.Skills) {
 			if e, _ := c.state.Skill(t.Paths.Skills, n); e.Source == source {
 				out = append(out, t.ID())
@@ -322,7 +327,7 @@ func (c *scopeCtx) agentsWithSkill(source string) []string {
 			}
 		}
 	}
-	if len(out) == len(c.targets) {
+	if len(out) == withSkills {
 		return nil
 	}
 	return out

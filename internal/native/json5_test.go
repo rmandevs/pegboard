@@ -90,6 +90,28 @@ func TestJSON5NewFile(t *testing.T) {
 	}
 }
 
+func TestJSON5NewFileWithSkeleton(t *testing.T) {
+	f := File{
+		Format:        JSON5,
+		ContainerPath: []string{"mcp", "servers"},
+		Skeleton:      NewObj().Set("$schema", "https://opencode.ai/config.json"),
+	}
+	d := open(t, f, "")
+	if err := d.Set("x", NewObj().Set("type", "remote").Set("url", "https://x")); err != nil {
+		t.Fatal(err)
+	}
+	got := out(t, d)
+	for _, want := range []string{`"$schema": "https://opencode.ai/config.json"`, `"mcp":`, `"servers":`, `"x":`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	d2 := open(t, f, got)
+	if ents, err := d2.Entries(); err != nil || len(ents) != 1 || ents["x"] == nil {
+		t.Fatalf("entries: %v %v", ents, err)
+	}
+}
+
 func TestJSON5Errors(t *testing.T) {
 	f := File{Format: JSON5, ContainerPath: []string{"mcp", "servers"}, Path: t.TempDir() + "/cfg"}
 	for _, src := range []string{`{"mcp": 1}`, `{"mcp": {"servers": []}}`, `{"mcp": }`, `{`} {

@@ -27,6 +27,10 @@ type File struct {
 	// (for example, ["mcp", "servers"] in OpenClaw's JSON5 config). When
 	// set, it overrides Container.
 	ContainerPath []string
+	// ArrayKey, when set for JSON files, indicates that Container holds an
+	// array of objects keyed by this string property (for example, "name"
+	// in Orca's bot-tools.json servers array).
+	ArrayKey string
 	// Skeleton is top-level keys added only when creating the file (for
 	// example, "$schema" in opencode.json).
 	Skeleton *Obj

@@ -175,7 +175,25 @@ func (d *json5Doc) insertBlock(block []byte) ([]byte, error) {
 	}
 	if !d.exists || len(bytes.TrimSpace(d.src)) == 0 {
 		var b bytes.Buffer
-		b.WriteString("{\n  ")
+		b.WriteString("{\n")
+		if sk := d.file.Skeleton; sk != nil {
+			for _, k := range sk.Keys {
+				kb, err := marshal(k)
+				if err != nil {
+					return nil, err
+				}
+				vb, err := marshal(sk.Vals[k])
+				if err != nil {
+					return nil, err
+				}
+				var vbuf bytes.Buffer
+				if err := json.Indent(&vbuf, vb, "  ", "  "); err != nil {
+					return nil, err
+				}
+				fmt.Fprintf(&b, "  %s: %s,\n", kb, vbuf.Bytes())
+			}
+		}
+		b.WriteString("  ")
 		b.Write(key)
 		b.WriteString(": ")
 		b.Write(block)

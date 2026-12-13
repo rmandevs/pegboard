@@ -48,6 +48,23 @@ func openJSON(src []byte, exists bool, f File) (Doc, error) {
 		if bytes.Equal(raw, []byte("null")) {
 			return nil
 		}
+		if d.file.ArrayKey != "" {
+			if raw[0] != '[' {
+				return fmt.Errorf("%q is not an array: %w", key, ErrUnsupported)
+			}
+			return eachElement(raw, func(elem []byte) error {
+				var m map[string]any
+				if err := json.Unmarshal(elem, &m); err != nil {
+					return fmt.Errorf("%q element is not an object: %w", key, ErrUnsupported)
+				}
+				k, ok := m[d.file.ArrayKey].(string)
+				if !ok || k == "" {
+					return fmt.Errorf("%q element missing string %q: %w", key, d.file.ArrayKey, ErrUnsupported)
+				}
+				d.entries = append(d.entries, jsonEntry{key: k, raw: elem})
+				return nil
+			})
+		}
 		if raw[0] != '{' {
 			return fmt.Errorf("%q is not an object: %w", key, ErrUnsupported)
 		}
@@ -57,6 +74,36 @@ func openJSON(src []byte, exists bool, f File) (Doc, error) {
 		})
 	})
 	return d, err
+}
+
+// eachElement walks the elements of a JSON array and provides the raw bytes of
+// each element.
+func eachElement(src []byte, fn func(elem []byte) error) error {
+	dec := json.NewDecoder(bytes.NewReader(src))
+	dec.UseNumber()
+	tok, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if d, ok := tok.(json.Delim); !ok || d != '[' {
+		return errors.New("expected a JSON array")
+	}
+	for dec.More() {
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return err
+		}
+		if err := fn(raw); err != nil {
+			return err
+		}
+	}
+	if _, err := dec.Token(); err != nil {
+		return err
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return errors.New("extra content after the JSON array")
+	}
+	return nil
 }
 
 // eachMember walks the top-level keys of a JSON object and provides the span
@@ -104,13 +151,28 @@ func (d *jsonDoc) Entries() (map[string]any, error) {
 		if err := json.Unmarshal(e.raw, &v); err != nil {
 			return nil, err
 		}
+		if d.file.ArrayKey != "" {
+			if m, ok := v.(map[string]any); ok {
+				delete(m, d.file.ArrayKey)
+			}
+		}
 		out[e.key] = v
 	}
 	return out, nil
 }
 
 func (d *jsonDoc) Set(name string, v *Obj) error {
-	raw, err := d.render(v, 2)
+	target := v
+	if d.file.ArrayKey != "" {
+		o := NewObj().Set(d.file.ArrayKey, name)
+		for _, k := range v.Keys {
+			if k != d.file.ArrayKey {
+				o.Set(k, v.Vals[k])
+			}
+		}
+		target = o
+	}
+	raw, err := d.render(target, 2)
 	if err != nil {
 		return err
 	}
@@ -154,6 +216,23 @@ func (d *jsonDoc) render(v any, depth int) ([]byte, error) {
 }
 
 func (d *jsonDoc) container() []byte {
+	if d.file.ArrayKey != "" {
+		if len(d.entries) == 0 {
+			return []byte("[]")
+		}
+		var b bytes.Buffer
+		b.WriteString("[\n")
+		for i, e := range d.entries {
+			b.WriteString(d.indent + d.indent)
+			b.Write(e.raw)
+			if i < len(d.entries)-1 {
+				b.WriteByte(',')
+			}
+			b.WriteByte('\n')
+		}
+		b.WriteString(d.indent + "]")
+		return b.Bytes()
+	}
 	if len(d.entries) == 0 {
 		return []byte("{}")
 	}

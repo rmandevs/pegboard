@@ -136,6 +136,63 @@ func TestJSONErrors(t *testing.T) {
 	}
 }
 
+func TestJSONArrayKey(t *testing.T) {
+	src := `{
+  "agentFiles": {"cursor": true},
+  "servers": [
+    {
+      "name": "mine",
+      "command": "uvx",
+      "args": []
+    }
+  ]
+}
+`
+	f := File{Format: JSON, Container: "servers", ArrayKey: "name"}
+	d := open(t, f, src)
+	if got := out(t, d); got != src {
+		t.Fatalf("without changes it should be identical:\n%s", got)
+	}
+	ents, err := d.Entries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ents) != 1 || ents["mine"] == nil {
+		t.Fatalf("entries: %v", ents)
+	}
+	if _, hasName := ents["mine"].(map[string]any)["name"]; hasName {
+		t.Fatalf("ArrayKey should be stripped from entry map: %v", ents["mine"])
+	}
+	if err := d.Set("github", github()); err != nil {
+		t.Fatal(err)
+	}
+	got := out(t, d)
+	for _, want := range []string{`"agentFiles": {"cursor": true}`, `"servers": [`, `"name": "mine"`, `"name": "github"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	if err := d.Delete("mine"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Delete("github"); err != nil {
+		t.Fatal(err)
+	}
+	if got := out(t, d); !strings.Contains(got, `"servers": []`) || !strings.Contains(got, `"agentFiles"`) {
+		t.Fatalf("delete all:\n%s", got)
+	}
+	// New file.
+	d2 := open(t, f, "")
+	if err := d2.Set("docs", NewObj().Set("url", "https://x").Set("transport", "http")); err != nil {
+		t.Fatal(err)
+	}
+	d3 := open(t, f, out(t, d2))
+	ents, err = d3.Entries()
+	if err != nil || len(ents) != 1 || Str(ents["docs"].(map[string]any), "url") != "https://x" {
+		t.Fatalf("round-trip new file: %v %v", ents, err)
+	}
+}
+
 const codexTOML = `# My Codex config
 model = "o4"
 

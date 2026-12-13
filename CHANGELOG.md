@@ -5,6 +5,35 @@ All notable changes to Pegboard. The format follows
 [Semantic Versioning](https://semver.org/) (before 1.0, a minor version can
 change behavior).
 
+## [Unreleased]
+
+### Added
+
+- **T3 Code provider** (`t3-code`): environment-level MCP servers in
+  `~/.t3/userdata/settings.json` (`$T3CODE_HOME`) under `mcpServers`, with
+  native `${VAR}` expansion and decoding of both snippet and Settings UI
+  transport entries.
+- **Orca provider** (`orca`): host-level MCP servers in
+  `<userData>/mcp-servers/.orca/bot-tools.json` (`$ORCA_USER_DATA_PATH`, or the
+  OS default under `~/.config/orca`, `~/Library/Application Support/orca`, or
+  `%APPDATA%\orca`), shared `~/.agents/skills` and `.agents/skills`, and
+  project `AGENTS.md`.
+
+### Changed
+
+- **opencode** (provider v2): writes MCP servers under OpenCode v2's
+  `mcp.servers` container with JSONC/JSON5 support, prefers an existing
+  `opencode.jsonc` when `opencode.json` is absent, and respects
+  `OPENCODE_CONFIG_DIR` and `OPENCODE_CONFIG`.
+- **Hermes** (provider v2): keeps `${env:VAR}` references natively as `${VAR}`
+  in `config.yaml` (preserving Hermes context variables such as
+  `${workspaceFolder}`).
+- **GitHub Copilot CLI** (provider v2): respects `COPILOT_HOME` and adds
+  project-level MCP support in `.github/mcp.json`.
+- **Cursor** (provider v2): respects `CURSOR_CONFIG_DIR`.
+- **Gemini CLI**: decodes bare `$VAR` environment variable references in
+  addition to `${VAR}`.
+
 ## [0.2.0] - 2026-11-04
 
 Shared stacks, safer skills, and a CI story.

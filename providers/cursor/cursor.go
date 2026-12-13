@@ -10,14 +10,14 @@ import (
 type Provider struct{}
 
 func (Provider) ID() string   { return "cursor" }
-func (Provider) Version() int { return 1 }
+func (Provider) Version() int { return 2 }
 
 func configDir(env agent.Env) string {
-	return filepath.Join(env.Home, ".cursor")
+	return env.EnvDir("CURSOR_CONFIG_DIR", ".cursor")
 }
 
-// Detect: installed if `cursor` or `cursor-agent` is on PATH, or ~/.cursor
-// exists.
+// Detect: installed if `cursor` or `cursor-agent` is on PATH, or
+// $CURSOR_CONFIG_DIR (~/.cursor) exists.
 func (p Provider) Detect(env agent.Env, scope agent.Scope) []agent.Target {
 	dir := configDir(env)
 	bin, evidence := env.Installed("cursor", dir)

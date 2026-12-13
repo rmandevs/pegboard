@@ -9,12 +9,14 @@ import (
 	"github.com/rmandevs/pegboard/internal/secrets"
 )
 
+// MCPFile is opencode.json / opencode.jsonc (JSONC), where OpenCode v2 keeps
+// MCP servers under mcp.servers.
 func (Provider) MCPFile(t agent.Target) native.File {
 	return native.File{
-		Path:      t.Paths.MCPs,
-		Format:    native.JSON,
-		Container: "mcp",
-		Skeleton:  native.NewObj().Set("$schema", "https://opencode.ai/config.json"),
+		Path:          t.Paths.MCPs,
+		Format:        native.JSON5,
+		ContainerPath: []string{"mcp", "servers"},
+		Skeleton:      native.NewObj().Set("$schema", "https://opencode.ai/config.json"),
 	}
 }
 

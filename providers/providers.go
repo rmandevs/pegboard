@@ -14,7 +14,9 @@ import (
 	"github.com/rmandevs/pegboard/providers/omp"
 	"github.com/rmandevs/pegboard/providers/openclaw"
 	"github.com/rmandevs/pegboard/providers/opencode"
+	"github.com/rmandevs/pegboard/providers/orca"
 	"github.com/rmandevs/pegboard/providers/pi"
+	"github.com/rmandevs/pegboard/providers/t3code"
 )
 
 // All lists the providers in display order.
@@ -30,6 +32,8 @@ func All() []agent.Provider {
 		cursor.Provider{},
 		gemini.Provider{},
 		copilot.Provider{},
+		t3code.Provider{},
+		orca.Provider{},
 	}
 }
 
@@ -78,4 +82,6 @@ var (
 	_ agent.MCPProvider = cursor.Provider{}
 	_ agent.MCPProvider = gemini.Provider{}
 	_ agent.MCPProvider = copilot.Provider{}
+	_ agent.MCPProvider = t3code.Provider{}
+	_ agent.MCPProvider = orca.Provider{}
 )
